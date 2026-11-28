@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ejercicio 3 - Is there / Are there</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 30px 12px;
+    background: #f3f1ec;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: #222;
+  }
+  .card {
+    max-width: 780px;
+    margin: 0 auto;
+    background: #fdfcf8;
+    border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    padding: 36px 44px 50px;
+  }
+  h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    line-height: 1.5;
+  }
+  h2 .num { color: #8b1a1a; margin-right: 8px; }
+  h2 em { font-weight: 400; }
+  .intro { font-size: 15px; margin: 18px 0 38px; }
+
+  .row {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    margin-bottom: 46px;
+    font-size: 15px;
+  }
+  .letter { width: 16px; flex-shrink: 0; }
+  .slot {
+    height: 44px;
+    border-bottom: 1.5px dotted #888;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    position: relative;
+    border-radius: 4px 4px 0 0;
+    transition: background 0.15s;
+  }
+  .slot:hover { background: rgba(30, 58, 138, 0.06); }
+  .slot.left { width: 170px; flex-shrink: 0; }
+  .slot.right { flex: 1; justify-content: flex-start; }
+  .slot img { height: 100%; max-width: 100%; object-fit: contain; object-position: bottom; }
+  .slot .typed {
+    font-family: "Segoe Print", "Comic Sans MS", cursive;
+    color: #1d3f9a;
+    font-size: 17px;
+    padding-bottom: 4px;
+    white-space: nowrap;
+  }
+  .q { white-space: nowrap; flex-shrink: 0; }
+
+  /* Modal */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 20, 20, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 10;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    width: min(880px, 96vw);
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: #f7f8fb;
+    border-bottom: 1px solid #e3e6ee;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .modal-head small { font-weight: 400; color: #888; font-size: 12px; }
+  .canvas-wrap {
+    padding: 14px;
+    background: #f7f8fb;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 180px;
+    background: #fff;
+    border: 1px solid #cfd5e3;
+    border-radius: 8px;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .modal-foot {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: #f7f8fb;
+    border-top: 1px solid #e3e6ee;
+  }
+  .modal-foot .right { display: flex; gap: 8px; }
+  button {
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: 1px solid #cfd5e3;
+    background: #fff;
+    color: #333;
+    cursor: pointer;
+  }
+  button:hover { background: #f0f2f7; }
+  button.primary { background: #1e3a8a; border-color: #1e3a8a; color: #fff; font-weight: 600; }
+  button.primary:hover { background: #172e6e; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h2><span class="num">3</span>Complete the questions with <em>Is there</em> or <em>Are there</em>. Then write short answers.</h2>
+  <div class="intro">In your town ...</div>
+
+  <div class="row">
+    <span class="letter">a</span>
+    <div class="slot left" data-id="a-1" data-text="Is there"></div>
+    <span class="q">a cathedral?</span>
+    <div class="slot right" data-id="a-2" data-text="Yes there is. / No, there isn't."></div>
+  </div>
+
+  <div class="row">
+    <span class="letter">b</span>
+    <div class="slot left" data-id="b-1"></div>
+    <span class="q">many shops?</span>
+    <div class="slot right" data-id="b-2"></div>
+  </div>
+
+  <div class="row">
+    <span class="letter">c</span>
+    <div class="slot left" data-id="c-1"></div>
+    <span class="q">a shopping centre?</span>
+    <div class="slot right" data-id="c-2"></div>
+  </div>
+
+  <div class="row">
+    <span class="letter">d</span>
+    <div class="slot left" data-id="d-1"></div>
+    <span class="q">a hospital?</span>
+    <div class="slot right" data-id="d-2"></div>
+  </div>
+
+  <div class="row">
+    <span class="letter">e</span>
+    <div class="slot left" data-id="e-1"></div>
+    <span class="q">many things to do and see?</span>
+    <div class="slot right" data-id="e-2"></div>
+  </div>
+
+  <div class="row">
+    <span class="letter">f</span>
+    <div class="slot left" data-id="f-1"></div>
+    <span class="q">a museum?</span>
+    <div class="slot right" data-id="f-2"></div>
+  </div>
+
+  <div class="row">
+    <span class="letter">g</span>
+    <div class="slot left" data-id="g-1"></div>
+    <span class="q">a theatre?</span>
+    <div class="slot right" data-id="g-2"></div>
+  </div>
+
+  <div class="row">
+    <span class="letter">h</span>
+    <div class="slot left" data-id="h-1"></div>
+    <span class="q">good bus and train services?</span>
+    <div class="slot right" data-id="h-2"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <span id="modal-title">Escribe tu respuesta</span>
+      <small>Usa tu dedo o lápiz</small>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="pad"></canvas>
+    </div>
+    <div class="modal-foot">
+      <button id="clear">Limpiar</button>
+      <div class="right">
+        <button id="cancel">Cancelar</button>
+        <button id="save" class="primary">Guardar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = "ejercicio3-respuestas";
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  const overlay = document.getElementById("overlay");
+  const canvas = document.getElementById("pad");
+  const ctx = canvas.getContext("2d");
+  let currentSlot = null;
+  let drawing = false;
+  let last = null;
+
+  function renderSlot(slot) {
+    const id = slot.dataset.id;
+    slot.innerHTML = "";
+    if (saved[id]) {
+      const img = document.createElement("img");
+      img.src = saved[id];
+      slot.appendChild(img);
+    } else if (slot.dataset.text) {
+      const span = document.createElement("span");
+      span.className = "typed";
+      span.textContent = slot.dataset.text;
+      slot.appendChild(span);
+    }
+  }
+
+  document.querySelectorAll(".slot").forEach(slot => {
+    renderSlot(slot);
+    slot.addEventListener("click", () => openModal(slot));
+  });
+
+  function setupCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#1d3f9a";
+    return rect;
+  }
+
+  function openModal(slot) {
+    currentSlot = slot;
+    overlay.classList.add("open");
+    const rect = setupCanvas();
+    if (saved[slot.dataset.id]) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+      img.src = saved[slot.dataset.id];
+    }
+  }
+
+  function closeModal() {
+    overlay.classList.remove("open");
+    currentSlot = null;
+  }
+
+  function pos(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  canvas.addEventListener("pointerdown", e => {
+    drawing = true;
+    canvas.setPointerCapture(e.pointerId);
+    last = pos(e);
+  });
+
+  canvas.addEventListener("pointermove", e => {
+    if (!drawing) return;
+    const p = pos(e);
+    ctx.lineWidth = e.pointerType === "pen" ? 1.5 + e.pressure * 2.5 : 2.5;
+    ctx.beginPath();
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    last = p;
+  });
+
+  ["pointerup", "pointercancel", "pointerleave"].forEach(type =>
+    canvas.addEventListener(type, () => { drawing = false; })
+  );
+
+  function isEmpty() {
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] !== 0) return false;
+    }
+    return true;
+  }
+
+  document.getElementById("clear").addEventListener("click", () => {
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width, rect.height);
+  });
+
+  document.getElementById("cancel").addEventListener("click", closeModal);
+
+  document.getElementById("save").addEventListener("click", () => {
+    if (!currentSlot) return;
+    const id = currentSlot.dataset.id;
+    if (isEmpty()) {
+      delete saved[id];
+    } else {
+      saved[id] = canvas.toDataURL("image/png");
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    renderSlot(currentSlot);
+    closeModal();
+  });
+
+  overlay.addEventListener("click", e => {
+    if (e.target === overlay) closeModal();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && overlay.classList.contains("open")) closeModal();
+  });
+</script>
+</body>
+</html>
