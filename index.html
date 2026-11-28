@@ -62,6 +62,19 @@
     white-space: nowrap;
   }
   .q { white-space: nowrap; flex-shrink: 0; }
+  .status {
+    position: fixed;
+    bottom: 12px;
+    right: 12px;
+    font-size: 13px;
+    color: #555;
+    background: #fff;
+    padding: 6px 10px;
+    border-radius: 6px;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+    display: none;
+  }
+  .status.show { display: block; }
 
   /* Modal */
   .overlay {
@@ -126,6 +139,7 @@
     cursor: pointer;
   }
   button:hover { background: #f0f2f7; }
+  button:disabled { opacity: 0.6; cursor: wait; }
   button.primary { background: #1e3a8a; border-color: #1e3a8a; color: #fff; font-weight: 600; }
   button.primary:hover { background: #172e6e; }
 </style>
@@ -212,15 +226,71 @@
   </div>
 </div>
 
+<div class="status" id="status"></div>
+
 <script>
-  const STORAGE_KEY = "ejercicio3-respuestas";
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  const TURSO_URL = "https://ejercicios-cbuezo20.aws-us-west-2.turso.io";
+  const TURSO_TOKEN = "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJhIjoicnciLCJleHAiOjE3OTg0Mzk3NDAsImlhdCI6MTc5NTg0Nzc0MCwiaWQiOiIwMWEyMjBkZC03YTAxLTdmZTMtYTI0Yi1kNDg5ZDVmNjU2ODMiLCJraWQiOiJwT2ttNnpOU0MtYWFDNEFyeW1Sbi1HZ0JwWEVqcXFrdkdsMk1maWlUZGVFIiwicmlkIjoiMjRlYTZjNDYtYzFlOS00YjJlLWI0MWYtYzIxOTIyZjUzNTIwIn0.J03XbSoo6OPIkfAmOrs7XksYDcbNZGOe2SUS7XBIWO4RGO6XNZ8Xdh9TUP4jENUJf-il4WkkQk7BSIdB9W23Dg";
+
   const overlay = document.getElementById("overlay");
   const canvas = document.getElementById("pad");
   const ctx = canvas.getContext("2d");
+  const statusEl = document.getElementById("status");
+  const saveBtn = document.getElementById("save");
+  let saved = {};
   let currentSlot = null;
   let drawing = false;
   let last = null;
+
+  async function turso(sql, args = []) {
+    const response = await fetch(TURSO_URL + "/v2/pipeline", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + TURSO_TOKEN,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        requests: [
+          {
+            type: "execute",
+            stmt: {
+              sql,
+              args: args.map(v => ({ type: "text", value: String(v) }))
+            }
+          },
+          { type: "close" }
+        ]
+      })
+    });
+    const data = await response.json();
+    const result = data.results[0];
+    if (result.type === "error") throw new Error(result.error.message);
+    return result.response.result;
+  }
+
+  async function loadAnswers() {
+    showStatus("Cargando...");
+    try {
+      await turso("CREATE TABLE IF NOT EXISTS respuestas (id TEXT PRIMARY KEY, imagen TEXT NOT NULL)");
+      const result = await turso("SELECT id, imagen FROM respuestas");
+      saved = {};
+      result.rows.forEach(row => { saved[row[0].value] = row[1].value; });
+      hideStatus();
+    } catch (err) {
+      showStatus("Sin conexión: no se pudieron cargar las respuestas");
+      console.error(err);
+    }
+    renderAll();
+  }
+
+  function showStatus(text) {
+    statusEl.textContent = text;
+    statusEl.classList.add("show");
+  }
+
+  function hideStatus() {
+    statusEl.classList.remove("show");
+  }
 
   function renderSlot(slot) {
     const id = slot.dataset.id;
@@ -237,10 +307,15 @@
     }
   }
 
+  function renderAll() {
+    document.querySelectorAll(".slot").forEach(renderSlot);
+  }
+
   document.querySelectorAll(".slot").forEach(slot => {
-    renderSlot(slot);
     slot.addEventListener("click", () => openModal(slot));
   });
+  renderAll();
+  loadAnswers();
 
   function setupCanvas() {
     const rect = canvas.getBoundingClientRect();
@@ -311,17 +386,30 @@
 
   document.getElementById("cancel").addEventListener("click", closeModal);
 
-  document.getElementById("save").addEventListener("click", () => {
+  saveBtn.addEventListener("click", async () => {
     if (!currentSlot) return;
     const id = currentSlot.dataset.id;
-    if (isEmpty()) {
-      delete saved[id];
-    } else {
-      saved[id] = canvas.toDataURL("image/png");
+    saveBtn.disabled = true;
+    try {
+      if (isEmpty()) {
+        await turso("DELETE FROM respuestas WHERE id = ?", [id]);
+        delete saved[id];
+      } else {
+        const imagen = canvas.toDataURL("image/png");
+        await turso(
+          "INSERT INTO respuestas (id, imagen) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET imagen = excluded.imagen",
+          [id, imagen]
+        );
+        saved[id] = imagen;
+      }
+      renderSlot(currentSlot);
+      closeModal();
+    } catch (err) {
+      alert("No se pudo guardar: " + err.message);
+      console.error(err);
+    } finally {
+      saveBtn.disabled = false;
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-    renderSlot(currentSlot);
-    closeModal();
   });
 
   overlay.addEventListener("click", e => {
